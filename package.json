@@ -9,7 +9,7 @@
     "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js",
     "app": "electron .",
     "dist:win": "electron-builder --win --x64",
-    "dist:win:linux": "electron-builder --win --x64 --dir && node build/set-exe-icon.mjs \"dist/win-unpacked/Order Tracker.exe\" build/icon.ico $npm_package_version && makensis -V2 -DVERSION=$npm_package_version build/OrderTracker.nsi"
+    "dist:win:linux": "electron-builder --win --x64 --dir ${ELECTRON_WIN_DIST:+-c.electronDist=$ELECTRON_WIN_DIST} && node build/set-exe-icon.mjs \"dist/win-unpacked/Order Tracker.exe\" build/icon.ico $npm_package_version && makensis -V2 -DVERSION=$npm_package_version build/OrderTracker.nsi"
   },
   "license": "UNLICENSED",
   "dependencies": {
@@ -39,7 +39,6 @@
       "desktop/**/*",
       "package.json"
     ],
-    "electronDist": "/tmp/electron-win",
     "win": {
       "target": [
         {
