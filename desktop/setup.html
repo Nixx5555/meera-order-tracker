@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<title>Order Tracker setup</title>
+<style>
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: linear-gradient(135deg, #2b1a20, #8a1c3b); color: #23201d; min-height: 100vh; display: grid; place-items: center; }
+  .box { background: #fff; width: min(720px, 94vw); border-radius: 14px; padding: 28px 30px; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+  h1 { margin: 0 0 4px; font-size: 1.5rem; } p { color: #6d665f; margin-top: 0; }
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 20px 0; }
+  .choice { border: 2px solid #e6e1da; border-radius: 12px; padding: 16px; cursor: pointer; }
+  .choice:hover { border-color: #c9a0ad; }
+  .choice.sel { border-color: #8a1c3b; background: #f6e8ec; }
+  .choice b { display: block; font-size: 1.05rem; margin-bottom: 4px; } .choice span { font-size: .88rem; color: #6d665f; }
+  .ico { font-size: 28px; }
+  label { display: block; font-size: .82rem; color: #6d665f; margin: 10px 0 4px; font-weight: 600; }
+  input { font: inherit; padding: 8px 10px; border: 1px solid #d5cec5; border-radius: 8px; width: 100%; box-sizing: border-box; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .btn { font: inherit; font-weight: 600; padding: 9px 16px; border-radius: 8px; border: 1px solid #d5cec5; background: #fff; cursor: pointer; white-space: nowrap; }
+  .btn.primary { background: #8a1c3b; border-color: #8a1c3b; color: #fff; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .panel { display: none; background: #faf7f3; border-radius: 10px; padding: 14px 16px; }
+  .found button { display: block; width: 100%; text-align: left; margin-top: 6px; }
+  .msg { font-size: .9rem; margin-top: 10px; min-height: 1.2em; } .err { color: #b3261e; } .ok { color: #2f7d4f; }
+  .foot { display: flex; justify-content: flex-end; margin-top: 18px; }
+  .check { display: flex; gap: 8px; align-items: center; font-size: .9rem; margin-top: 10px; } .check input { width: auto; }
+  code { background: #eee; padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>🧵 Welcome to Order Tracker</h1>
+  <p>How will this computer be used? You only need to choose this once.</p>
+  <div class="choices">
+    <div class="choice" data-mode="server"><div class="ico">🖥️</div><b>Main PC</b><span>All order data is stored on this computer. Choose this on <u>one</u> PC only, ideally the one that stays on all day.</span></div>
+    <div class="choice" data-mode="client"><div class="ico">💻</div><b>Connect to main PC</b><span>For the other shop computers. They use the data stored on the main PC over the shop network.</span></div>
+  </div>
+
+  <div class="panel" id="p-server">
+    <div>Data will be saved in:<br><code id="datadir"></code></div>
+    <label>Port (leave as 3000 unless told otherwise)</label><input id="port" value="3000" style="width:120px">
+    <label class="check"><input type="checkbox" id="autostart" checked> Start Order Tracker automatically when this PC turns on</label>
+    <div class="msg">The first login is <b>admin</b> with password <b>admin123</b>. Change it after logging in.</div>
+  </div>
+
+  <div class="panel" id="p-client">
+    <div class="row"><button class="btn" id="find">🔍 Find main PC automatically</button><span id="find-msg" class="msg" style="margin:0"></span></div>
+    <div class="found" id="found"></div>
+    <label>Or type the main PC's address (shown on the main PC under File → Connect other PCs)</label>
+    <div class="row"><input id="url" placeholder="e.g. 192.168.1.25:3000"><button class="btn" id="test">Test</button></div>
+    <div class="msg" id="test-msg"></div>
+  </div>
+
+  <div class="foot"><button class="btn primary" id="go" disabled>Continue</button></div>
+</div>
+<script>
+  const $ = (s) => document.querySelector(s);
+  let mode = null; let verifiedUrl = null;
+  window.desktop.info().then((i) => { $('#datadir').textContent = i.dataDir; });
+  const refresh = () => { $('#go').disabled = !(mode === 'server' || (mode === 'client' && verifiedUrl)); };
+  document.querySelectorAll('.choice').forEach((c) => c.addEventListener('click', () => {
+    mode = c.dataset.mode;
+    document.querySelectorAll('.choice').forEach((x) => x.classList.toggle('sel', x === c));
+    $('#p-server').style.display = mode === 'server' ? 'block' : 'none';
+    $('#p-client').style.display = mode === 'client' ? 'block' : 'none';
+    if (mode === 'client' && !$('#found').children.length) find();
+    refresh();
+  }));
+  async function test(u) {
+    $('#test-msg').className = 'msg'; $('#test-msg').textContent = 'Checking…';
+    const r = await window.desktop.test(u);
+    verifiedUrl = r.ok ? r.url : null;
+    $('#test-msg').className = 'msg ' + (r.ok ? 'ok' : 'err');
+    $('#test-msg').textContent = r.ok ? `✓ Connected to ${r.url}` : r.error;
+    refresh();
+  }
+  async function find() {
+    $('#find').disabled = true; $('#find-msg').textContent = 'Searching the network…'; $('#found').innerHTML = '';
+    const list = await window.desktop.discover();
+    $('#find').disabled = false;
+    $('#find-msg').textContent = list.length ? `Found ${list.length}. Click to use:` : 'No main PC found. Make sure it is on and Order Tracker is running, or type the address below.';
+    list.forEach((s) => {
+      const b = document.createElement('button'); b.className = 'btn'; b.textContent = `🖥️ ${s.name} (${s.url})`;
+      b.onclick = () => { $('#url').value = s.url; test(s.url); };
+      $('#found').appendChild(b);
+    });
+    if (list.length === 1) { $('#url').value = list[0].url; test(list[0].url); }
+  }
+  $('#find').onclick = find;
+  $('#test').onclick = () => test($('#url').value);
+  $('#url').addEventListener('input', () => { verifiedUrl = null; refresh(); });
+  $('#url').addEventListener('keydown', (e) => { if (e.key === 'Enter') test($('#url').value); });
+  $('#go').onclick = () => {
+    $('#go').disabled = true;
+    window.desktop.save(mode === 'server'
+      ? { mode, port: $('#port').value, autoStart: $('#autostart').checked }
+      : { mode, serverUrl: verifiedUrl });
+  };
+</script>
+</body>
+</html>

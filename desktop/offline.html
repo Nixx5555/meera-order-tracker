@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<title>Order Tracker</title>
+<style>
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: #f6f4f1; min-height: 100vh; display: grid; place-items: center; color: #23201d; }
+  .box { background: #fff; border: 1px solid #e6e1da; border-radius: 14px; padding: 30px; width: min(520px, 92vw); text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,.05); }
+  .ico { font-size: 44px; } h1 { font-size: 1.3rem; margin: 8px 0; } p { color: #6d665f; }
+  .btn { font: inherit; font-weight: 600; padding: 9px 16px; border-radius: 8px; border: 1px solid #d5cec5; background: #fff; cursor: pointer; margin: 4px; }
+  .btn.primary { background: #8a1c3b; border-color: #8a1c3b; color: #fff; }
+  .msg { min-height: 1.2em; font-size: .9rem; color: #6d665f; margin-top: 10px; }
+  code { background: #eee; padding: 1px 6px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="ico">🔌</div>
+  <h1>Can't reach the main PC</h1>
+  <p>Trying to connect to <code id="url"></code></p>
+  <p id="hint">Check that the main PC is switched on, Order Tracker is running on it, and this computer is on the same Wi-Fi or network.</p>
+  <div>
+    <button class="btn primary" id="retry">Try again</button>
+    <button class="btn" id="find">Find main PC again</button>
+    <button class="btn" id="setup">Change setup</button>
+  </div>
+  <div class="msg" id="msg">Retrying automatically every 10 seconds…</div>
+</div>
+<script>
+  const q = new URLSearchParams(location.search);
+  document.getElementById('url').textContent = q.get('url') || '';
+  if (q.get('mode') === 'server') {
+    document.querySelector('h1').textContent = 'The server on this PC is not responding';
+    document.getElementById('hint').textContent = 'Close Order Tracker completely (right-click the tray icon, then Quit) and open it again.';
+    document.getElementById('find').style.display = 'none';
+  }
+  document.getElementById('retry').onclick = () => window.desktop.retry();
+  document.getElementById('setup').onclick = () => window.desktop.reconfigure();
+  document.getElementById('find').onclick = async () => {
+    document.getElementById('msg').textContent = 'Searching the network…';
+    const r = await window.desktop.rediscover();
+    if (!r.ok) document.getElementById('msg').textContent = 'No main PC found on the network.';
+  };
+  setInterval(() => window.desktop.retry(), 10000);
+</script>
+</body>
+</html>

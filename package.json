@@ -1,0 +1,75 @@
+{
+  "name": "meera-order-tracker",
+  "version": "1.1.0",
+  "description": "Order tracking for custom poshak & saree manufacturing",
+  "main": "desktop/main.js",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/server.js",
+    "dev": "node --watch --disable-warning=ExperimentalWarning src/server.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js",
+    "app": "electron .",
+    "dist:win": "electron-builder --win --x64",
+    "dist:win:linux": "electron-builder --win --x64 --dir && node build/set-exe-icon.mjs \"dist/win-unpacked/Order Tracker.exe\" build/icon.ico $npm_package_version && makensis -V2 -DVERSION=$npm_package_version build/OrderTracker.nsi"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "express": "^4.22.3"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "resedit": "^2.0.3"
+  },
+  "author": "Order Tracker",
+  "build": {
+    "appId": "com.ordertracker.desktop",
+    "productName": "Order Tracker",
+    "copyright": "Order Tracker",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "public/**/*",
+      "desktop/**/*",
+      "package.json"
+    ],
+    "electronDist": "/tmp/electron-win",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false,
+      "artifactName": "OrderTracker-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Order Tracker",
+      "include": "build/installer.nsh",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "runAfterFinish": true
+    },
+    "extraResources": [
+      {
+        "from": "google-sheets",
+        "to": "google-sheets"
+      }
+    ]
+  }
+}
